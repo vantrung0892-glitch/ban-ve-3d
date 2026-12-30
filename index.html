@@ -4,76 +4,100 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#e4e8ea">
+<meta property="og:title" content="Mô hình 3D cho thợ">
+<meta property="og:description" content="Mở để quay, đo và xem kích thước từng tấm.">
 <title>Mô hình 3D</title>
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; overflow: hidden; }
-  body { font: 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #232628; background: #e4e8ea; -webkit-tap-highlight-color: transparent; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; overscroll-behavior: none; font: 15px/1.4 system-ui, "Segoe UI", sans-serif; color: #232628; background: #e4e8ea; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; cursor: pointer; }
   :focus-visible { outline: 2px solid #1a6fc4; outline-offset: 1px; }
-  #gl, #over { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #gl, #over { position: fixed; left: 0; top: 0; width: 100%; height: 100%; }
   #gl { touch-action: none; }
   #over { pointer-events: none; }
   #over line { stroke: #b3261e; stroke-width: 2; }
   #over circle { fill: #b3261e; }
   #over text { fill: #b3261e; font-weight: 700; font-size: 16px; paint-order: stroke; stroke: #fff; stroke-width: 5px; text-anchor: middle; }
-  header { position: fixed; left: 0; top: 0; max-width: 100%; padding: calc(10px + env(safe-area-inset-top)) 14px 0; pointer-events: none; }
+  header { text-shadow: 0 0 3px #e4e8ea, 0 0 3px #e4e8ea, 0 0 6px #e4e8ea; position: fixed; left: 0; top: 0; max-width: 100%; padding: calc(10px + env(safe-area-inset-top)) 14px 0; pointer-events: none; }
   h1 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
   #size { color: #4c5357; }
+  #undo { margin-top: 8px; pointer-events: auto; }
   nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: #fff; border-top: 1px solid #c9ced1; padding-bottom: env(safe-area-inset-bottom); }
-  nav button { flex: 1; max-width: 150px; min-height: 52px; border: 0; background: none; padding: 0 4px; }
+  nav button { flex: 1; min-width: 0; max-width: 150px; height: 58px; border: 0; background: none; padding: 4px 2px 0; font-size: 13px; white-space: nowrap; }
+  nav svg { display: block; width: 24px; height: 24px; margin: 0 auto 1px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.typing nav { display: none; }
   nav button[aria-pressed=true] { box-shadow: inset 0 3px #b4540a; color: #964405; font-weight: 600; }
-  .sheet { position: fixed; right: 0; bottom: calc(53px + env(safe-area-inset-bottom)); width: min(420px, 100%); max-height: 55%; overflow-y: auto; background: #fff; border: 1px solid #c9ced1; padding: 12px 14px; }
+  .sheet { position: fixed; right: 0; bottom: calc(59px + env(safe-area-inset-bottom)); width: 100%; max-height: 48%; overflow-y: auto; overscroll-behavior: contain; background: #fff; border-top: 1px solid #c9ced1; padding: 12px calc(14px + env(safe-area-inset-right)) 12px 14px; }
+  /* Màn hình ngang và máy tính: bảng nằm bên phải, mô hình bên trái. */
+  @media (min-width: 640px) {
+    .sheet { width: 360px; max-height: none; top: 0; border: 0; border-left: 1px solid #c9ced1; }
+  }
+  @media (max-height: 480px) {
+    nav button { height: 44px; } nav svg { display: none; }
+    .sheet { bottom: calc(45px + env(safe-area-inset-bottom)); }
+    #hint { display: none; }
+  }
   #info h2 { margin: 0 0 2px; font-size: 16px; overflow-wrap: anywhere; }
   #info p { margin: 0 0 8px; }
   #info .dim { font-size: 19px; font-weight: 600; }
   .act { display: flex; flex-wrap: wrap; gap: 8px; }
-  .act button { min-height: 40px; padding: 0 12px; border: 1px solid #b3babd; border-radius: 3px; background: #fff; }
+  .act button { min-height: 44px; padding: 0 14px; border: 1px solid #b3babd; border-radius: 3px; background: #fff; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-weight: 600; color: #4c5357; }
   th, td { padding: 8px 6px 8px 0; border-bottom: 1px solid #e3e7e9; vertical-align: top; }
   td:first-child { overflow-wrap: anywhere; }
   td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  td:last-child, th:last-child { text-align: right; padding-right: 0; }
+  td:last-child { text-align: right; padding-right: 0; }
   tbody tr { cursor: pointer; }
   .sheet label { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid #e3e7e9; overflow-wrap: anywhere; }
-  .sheet input { width: 20px; height: 20px; flex: none; }
-  #hint { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); text-align: center; pointer-events: none; padding: 0 14px; color: #4c5357; }
+  .sheet input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+  #find { position: sticky; top: -12px; margin: -12px 0 4px; padding: 12px 0 6px; background: #fff; }
+  /* Cỡ chữ 16px để iPhone không tự phóng trang khi gõ. */
+  #search { width: 100%; height: 42px; font: inherit; font-size: 16px; padding: 0 10px; border: 1px solid #b3babd; border-radius: 3px; }
+  td button { min-width: 56px; min-height: 42px; margin: -5px 0; border: 1px solid #b3babd; border-radius: 3px; background: #fff; }
+  tr.off td:not(:last-child) { color: #7a8286; text-decoration: line-through; }
+  #hint { position: fixed; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); text-align: center; font-size: 14px; pointer-events: none; padding: 0 14px; color: #4c5357; }
   #load { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; background: #e4e8ea; }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <svg id="over"></svg>
-<header><h1 id="name"></h1><div id="size"></div></header>
+<header><h1 id="name"></h1><div id="size"></div>
+  <div id="undo" class="act" hidden><button id="back">Hiện lại tấm vừa ẩn</button><button id="all"></button></div></header>
 <div id="hint"></div>
 <section id="info" class="sheet" hidden>
   <h2 id="iname"></h2><p class="dim" id="idim"></p><p id="itag"></p>
-  <div class="act"><button id="hide">Ẩn chi tiết này</button><button id="close">Đóng</button></div>
+  <div class="act"><button id="hide"></button><button id="close">Đóng</button></div>
 </section>
 <section id="parts" class="sheet" hidden>
-  <table><thead><tr><th>Chi tiết</th><th>Kích thước (mm)</th><th>SL</th></tr></thead><tbody id="rows"></tbody></table>
+  <div id="find"><input type="search" id="search" placeholder="Tìm theo tên hoặc kích thước" aria-label="Tìm tấm" autocomplete="off"></div>
+  <table><thead><tr><th>Tấm</th><th>Kích thước (mm)</th><th>SL</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  <p id="none" hidden>Không có tấm nào khớp.</p>
 </section>
 <section id="layers" class="sheet" hidden></section>
 <section id="views" class="sheet" hidden><div class="act">
   <button data-view="-0.6,0.4">Phối cảnh</button><button data-view="0,0">Trước</button><button data-view="3.14159265,0">Sau</button>
   <button data-view="-1.57079633,0">Trái</button><button data-view="1.57079633,0">Phải</button><button data-view="0,1.5707">Trên</button><button data-view="0,-1.5707">Dưới</button>
-  <button id="all">Hiện lại tất cả</button>
 </div></section>
-<nav>
-  <button id="bmeasure" aria-pressed="false">Đo</button>
-  <button id="bparts" data-sheet="parts" aria-pressed="false">Chi tiết</button>
-  <button id="blayers" data-sheet="layers" aria-pressed="false">Tag</button>
-  <button id="bviews" data-sheet="views" aria-pressed="false">Góc nhìn</button>
+<nav id="nav">
+  <button id="bmeasure" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15L15 3l6 6L9 21zM7 11l2 2M10 8l3 3M13 5l2 2"/></svg>Đo</button>
+  <button id="bhide" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM4 4l16 16"/></svg>Ẩn tấm</button>
+  <button id="bparts" data-sheet="parts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg>Tìm tấm</button>
+  <button id="blayers" data-sheet="layers" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg>Tag</button>
+  <button id="bviews" data-sheet="views" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg>Góc nhìn</button>
 </nav>
 <div id="load" role="status">Đang tải mô hình…</div>
 <script>
 var DATA = /*DATA*/null;
 var $ = function (id) { return document.getElementById(id); };
-var model, view, blob, parts = [], edges = [], off = {}, center = [0, 0, 0], radius = 1;
-var gl, prog, loc = {}, buffers = [], glow = null, chosen = null, measuring = false, measures = [], first = null, cam, proj;
-var HINT = 'Một ngón để xoay, hai ngón để dời và phóng. Chạm vào chi tiết để xem kích thước.';
+var model, view, blob, parts = [], edges = [], off = {}, center = [0, 0, 0], radius = 1, half = [1, 1, 1];
+var gl, prog, loc = {}, buffers = [], glow = null, chosen = [], groups = [], gone = [], measuring = false, hiding = false, measures = [], first = null, cam, proj;
+var HINT = matchMedia('(pointer: coarse)').matches ? 'Giữ và kéo để quay. Hai ngón chụm ra vào để phóng. Chạm vào tấm để xem kích thước.'
+  : 'Giữ chuột trái và kéo để quay, lăn chuột để phóng, giữ chuột phải để dời. Bấm vào tấm để xem kích thước.';
 
 function mm(v) { return (Math.round(v * 10) / 10).toLocaleString('vi-VN', { useGrouping: false }); }
 function stop(text) { $('load').hidden = false; $('load').textContent = text; }
@@ -86,11 +110,85 @@ async function download(id) {
   for (var i = 0; i < places.length; i++) {
     try {
       var r = await fetch(places[i]);
-      if (r.ok) return new Uint8Array(await r.arrayBuffer());
+      if (r.ok) return await collect(r);
       missing = missing || r.status === 404;
     } catch (e) { /* thử chỗ tiếp theo */ }
   }
   throw new Error(missing ? 'Không tìm thấy mô hình. Link có thể đã bị xóa, hãy hỏi lại người gửi.' : 'Không tải được mô hình. Hãy kiểm tra mạng rồi mở lại.');
+}
+// Đọc dần để hiện phần trăm, vì mạng ở xưởng có thể chậm.
+async function collect(r) {
+  var total = +r.headers.get('content-length') || 0, got = 0, list = [];
+  if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
+  for (var reader = r.body.getReader(), step; !(step = await reader.read()).done;) {
+    list.push(step.value); got += step.value.length;
+    stop('Đang tải mô hình… ' + (total >= got ? Math.round(got / total * 100) + '%' : mm(got / 1048576) + ' MB'));
+  }
+  var all = new Uint8Array(got), at = 0;
+  list.forEach(function (x) { all.set(x, at); at += x.length; });
+  return all;
+}
+async function unzip(pack) {
+  if (!window.DecompressionStream) return inflate(pack).buffer;
+  return new Response(new Blob([pack]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+// Tự giải nén cho điện thoại đời cũ, ví dụ iPhone trước iOS 16.4.
+function inflate(src) {
+  var at = 10, bit = 0, left = 0, n = src.length;
+  var out = new Uint8Array((src[n - 4] | src[n - 3] << 8 | src[n - 2] << 16 | src[n - 1] << 24) >>> 0), pos = 0;
+  function bits(k) {
+    while (left < k) { bit |= src[at++] << left; left += 8; }
+    var v = bit & ((1 << k) - 1); bit >>>= k; left -= k; return v;
+  }
+  function table(lengths) {
+    var count = new Uint16Array(16), start = new Uint16Array(16), sym = new Uint16Array(lengths.length), i;
+    for (i = 0; i < lengths.length; i++) count[lengths[i]]++;
+    count[0] = 0;
+    for (i = 1; i < 16; i++) start[i] = start[i - 1] + count[i - 1];
+    for (i = 0; i < lengths.length; i++) if (lengths[i]) sym[start[lengths[i]]++] = i;
+    return { count: count, sym: sym };
+  }
+  function read1(t) {
+    for (var len = 1, code = 0, first = 0, index = 0; len < 16; len++) {
+      code |= bits(1);
+      if (code - t.count[len] < first) return t.sym[index + code - first];
+      index += t.count[len]; first = (first + t.count[len]) << 1; code <<= 1;
+    }
+    throw new Error('Dữ liệu mô hình bị hỏng. Hãy tải lại trang.');
+  }
+  var LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  var LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  var DB = [], DX = [], d = 1, i;
+  for (i = 0; i < 30; i++) { DX[i] = i < 4 ? 0 : (i >> 1) - 1; DB[i] = d; d += 1 << DX[i]; }
+  for (var last = 0; !last;) {
+    last = bits(1);
+    var type = bits(2), lit, dist, l = [];
+    if (type === 0) {
+      bit = left = 0;
+      var size = src[at] | src[at + 1] << 8; at += 4;
+      out.set(src.subarray(at, at + size), pos); at += size; pos += size;
+      continue;
+    }
+    if (type === 1) {
+      for (i = 0; i < 288; i++) l.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+      lit = table(l); dist = table(new Array(30).fill(5));
+    } else {
+      var nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, c = new Array(19).fill(0);
+      for (i = 0; i < nc; i++) c[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3);
+      for (var t = table(c); l.length < nl + nd;) {
+        var s = read1(t), times = 1, v = s;
+        if (s === 16) { v = l[l.length - 1]; times = 3 + bits(2); } else if (s === 17) { v = 0; times = 3 + bits(3); } else if (s === 18) { v = 0; times = 11 + bits(7); }
+        while (times--) l.push(v);
+      }
+      lit = table(l.slice(0, nl)); dist = table(l.slice(nl));
+    }
+    for (var y; (y = read1(lit)) !== 256;) {
+      if (y < 256) { out[pos++] = y; continue; }
+      var len = LB[y - 257] + bits(LX[y - 257]), q = read1(dist), back = DB[q] + bits(DX[q]);
+      while (len--) { out[pos] = out[pos - back]; pos++; }
+    }
+  }
+  return out;
 }
 async function fetchPack() {
   if (DATA) return unsafe(DATA);
@@ -104,15 +202,16 @@ async function fetchPack() {
 }
 async function start() {
   try {
-    if (!window.DecompressionStream) throw new Error('Trình duyệt này quá cũ. Hãy cập nhật điện thoại hoặc mở link bằng Chrome.');
-    if (!setup()) throw new Error('Máy này không bật được hình 3D. Hãy mở link bằng Chrome.');
+    if (!setup()) throw new Error('Trình duyệt này không hiện được hình 3D. Hãy bấm dấu ba chấm rồi chọn mở bằng Chrome hoặc Safari.');
     var pack = await fetchPack();
-    blob = await new Response(new Blob([pack]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    stop('Đang dựng hình…');
+    await new Promise(function (r) { setTimeout(r, 30); });
+    blob = await unzip(pack);
     var size = new Uint32Array(blob, 0, 1)[0];
     model = JSON.parse(new TextDecoder().decode(new Uint8Array(blob, 4, size)));
     view = 4 + size;
-    read(); build(); fill(); home(-0.6, 0.4);
-    $('load').hidden = true; $('hint').textContent = HINT;
+    read(); build(); fill(); layout(); home(-0.6, 0.4);
+    $('load').hidden = true; guide();
   } catch (e) { stop(e.message); }
 }
 
@@ -165,7 +264,8 @@ function read() {
     if (skewed(m)) part.r *= 2;
   });
   $('name').textContent = document.title = model.name;
-  $('size').textContent = 'Phủ bì ' + [0, 1, 2].map(function (k) { return mm(hi[k] - lo[k]); }).join(' x ') + ' mm (rộng x sâu x cao)';
+  half = lo.map(function (v, k) { return (hi[k] - v) / 2; });
+  $('size').textContent = 'Rộng x sâu x cao: ' + half.map(function (v) { return mm(v * 2); }).join(' x ') + ' mm';
 }
 // Chỉ chọn một group đang đặt xoay thì quay về thẳng trục của nó,
 // để phủ bì và các góc nhìn Trước, Trên đúng với món đồ.
@@ -242,12 +342,31 @@ function axes() {
   return { r: [cy, sy, 0], u: [-sy * sp, cy * sp, cp], b: [sy * cp, -cy * cp, sp] };
 }
 function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+// Phần màn hình dành cho mô hình, trừ thanh nút và bảng đang mở.
+function layout() {
+  var w = innerWidth, h = innerHeight - $('nav').offsetHeight, open = document.querySelector('.sheet:not([hidden])');
+  if (open && w >= 640) w -= open.offsetWidth; else if (open) h = Math.min(h, open.offsetTop);
+  h = Math.max(h, 80);
+  var before = cam && fit();
+  [$('gl'), $('over')].forEach(function (el) { el.style.width = w + 'px'; el.style.height = h + 'px'; });
+  // Khung to nhỏ lại thì mô hình cũng to nhỏ theo, không bị cắt.
+  if (cam) cam.dist *= fit() / before;
+  render();
+}
+// Mô hình nặng thì vẽ thô trong lúc quay cho mượt, dừng tay là nét lại.
+var moving = false, settle = 0;
+function glide() {
+  render();
+  if (buffers.reduce(function (sum, b) { return sum + b.n; }, 0) < 900000) return;
+  moving = true; clearTimeout(settle);
+  settle = setTimeout(function () { moving = false; render(); }, 180);
+}
 var pending = false;
 function render() { if (!pending) { pending = true; requestAnimationFrame(paint); } }
 function paint() {
   pending = false;
   if (!cam) return;
-  var el = $('gl'), dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
+  var el = $('gl'), dpr = moving ? 1 : Math.min(window.devicePixelRatio || 1, 2), w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
   if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
   var a = axes(), eye = cam.at.map(function (v, i) { return v + a.b[i] * cam.dist; });
   var far = cam.dist + radius * 4, near = Math.max(cam.dist - radius * 4, cam.dist * 0.01);
@@ -261,6 +380,7 @@ function paint() {
   gl.useProgram(prog); gl.enableVertexAttribArray(0);
   gl.uniformMatrix4fv(loc.m, false, m); gl.uniform3fv(loc.eye, eye);
   buffers.concat(glow || []).forEach(function (p) {
+    if (moving && !p.color) return;
     var c = p.color || [45, 45, 45, 255];
     gl.uniform4f(loc.c, c[0] / 255, c[1] / 255, c[2] / 255, c[3] / 255);
     gl.uniform1i(loc.flat_, p.color ? 0 : 1);
@@ -269,6 +389,14 @@ function paint() {
     gl.bindBuffer(gl.ARRAY_BUFFER, p.buf); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     gl.drawArrays(p.color ? gl.TRIANGLES : gl.LINES, 0, p.n);
   });
+  // Vẽ mờ tấm đang chọn xuyên qua các tấm khác để tìm là thấy ngay.
+  if (glow) {
+    gl.disable(gl.DEPTH_TEST);
+    gl.uniform4f(loc.c, glow.color[0] / 255, glow.color[1] / 255, glow.color[2] / 255, 0.35);
+    gl.uniform1i(loc.flat_, 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, glow.buf); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, glow.n);
+  }
   gl.depthMask(true);
   overlay();
 }
@@ -289,7 +417,19 @@ function overlay() {
   });
   $('over').innerHTML = html;
 }
-function home(yaw, pitch) { cam = { yaw: yaw, pitch: pitch, dist: radius * 2.9, at: [0, 0, 0] }; render(); }
+// Khoảng lùi vừa đủ để cả mô hình nằm gọn trong màn hình, dù cầm dọc hay ngang.
+function fit() {
+  var w = $('gl').clientWidth, h = $('gl').clientHeight, f = 2.4 * Math.min(1, w / h), fx = f * h / w, a = axes(), far = 0;
+  for (var i = 0; i < 8; i++) {
+    var p = half.map(function (v, k) { return i >> k & 1 ? v : -v; }), b = dot3(a.b, p);
+    far = Math.max(far, b + Math.abs(dot3(a.r, p)) * fx / 0.9, b + Math.abs(dot3(a.u, p)) * f / Math.max(0.5, 1 - 120 / h));
+  }
+  return far;
+}
+function home(yaw, pitch) {
+  cam = { yaw: yaw, pitch: pitch, dist: 0, at: [0, 0, 0] };
+  cam.dist = fit(); render();
+}
 
 // ---- Chạm vào mô hình ----
 function pick(x, y) {
@@ -329,27 +469,49 @@ function snap(hit, x, y) {
 }
 function tap(x, y) {
   var hit = pick(x, y);
-  if (!measuring) return choose(hit && hit.part);
+  if (hiding) return hit && conceal([hit.part]);
+  if (!measuring) return choose(hit ? [hit.part] : []);
   if (!hit) return;
   var p = snap(hit, x, y);
   if (first) { measures.push([first, p]); first = null; } else first = p;
   guide(); render();
 }
 function guide() {
-  $('hint').textContent = !measuring ? HINT : first ? 'Chạm điểm thứ hai.' : 'Chạm điểm đầu. Chạm gần góc thì số đo tự bắt vào góc.';
+  $('hint').textContent = hiding ? 'Chạm vào tấm muốn ẩn.' : !measuring ? HINT
+    : first ? 'Chạm điểm thứ hai.' : 'Chạm điểm đầu. Chạm gần góc thì số đo tự bắt vào góc.';
 }
-function choose(part) {
-  chosen = part || null;
-  if (glow) { gl.deleteBuffer(glow.buf); glow = null; }
-  sheet(part ? 'info' : null);
-  if (part) {
-    glow = upload([232, 120, 30, 255], part.def.faces.filter(function (f) { return on(part, f[1]); }).map(function (f) { return [part, f.ids]; }));
-    $('iname').textContent = part.name; $('idim').textContent = part.dims + ' mm';
-    var tags = part.tags.concat(part.def.faces.map(function (f) { return f[1]; })).filter(function (t, i, all) { return t && all.indexOf(t) === i; });
+function dim() { if (glow) { gl.deleteBuffer(glow.buf); glow = null; } }
+function choose(list) {
+  chosen = list;
+  dim();
+  sheet(list.length ? 'info' : null);
+  if (list.length) {
+    var pieces = [], tags = [], one = list[0];
+    list.forEach(function (part) {
+      part.def.faces.forEach(function (f) { if (on(part, f[1])) pieces.push([part, f.ids]); tags.push(f[1]); });
+      tags = tags.concat(part.tags);
+    });
+    if (pieces.length) glow = upload([232, 120, 30, 255], pieces);
+    tags = tags.filter(function (t, i) { return t && tags.indexOf(t) === i; });
+    $('iname').textContent = one.name + (list.length > 1 ? ' (' + list.length + ' tấm)' : '');
+    $('idim').textContent = one.dims + ' mm';
     $('itag').hidden = !tags.length;
     $('itag').textContent = 'Tag: ' + tags.map(function (t) { return model.tags[t - 1]; }).join(', ');
+    $('hide').textContent = list.length > 1 ? 'Ẩn ' + list.length + ' tấm này' : 'Ẩn tấm này';
   }
   render();
+}
+// Mỗi lần ẩn được nhớ lại để hiện lại theo thứ tự ngược.
+function conceal(list) {
+  list = list.filter(function (p) { return !p.hidden; });
+  list.forEach(function (p) { p.hidden = true; });
+  if (list.length) gone.push(list);
+  refresh();
+}
+function reveal(list) {
+  list.forEach(function (p) { p.hidden = false; });
+  gone = gone.map(function (g) { return g.filter(function (p) { return p.hidden; }); }).filter(function (g) { return g.length; });
+  refresh();
 }
 
 // ---- Bảng ----
@@ -357,19 +519,31 @@ function sheet(id) {
   ['info', 'parts', 'layers', 'views'].forEach(function (s) { $(s).hidden = s !== id; });
   document.querySelectorAll('[data-sheet]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.sheet === id); });
   $('hint').hidden = !!id;
+  layout();
+}
+function simple(text) {
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/,/g, '.').replace(/\s*x\s*(?=\d)/g, 'x');
 }
 function fill() {
-  var groups = {};
+  var found = {};
   parts.forEach(function (p) {
     // SketchUp tự thêm #1, #2 cho bản sao, bỏ đi để gộp các tấm giống nhau.
     var name = p.name.replace(/#\d+$/, ''), key = name + '|' + p.dims;
-    (groups[key] = groups[key] || { name: name, dims: p.dims, list: [] }).list.push(p);
+    (found[key] = found[key] || { name: name, dims: p.dims, list: [] }).list.push(p);
   });
-  Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'vi', { numeric: true }); }).forEach(function (g) {
-    var row = $('rows').insertRow();
+  groups = Object.keys(found).map(function (k) { return found[k]; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'vi', { numeric: true }); });
+  groups.forEach(function (g) {
+    var row = g.row = $('rows').insertRow();
     [g.name, g.dims, g.list.length].forEach(function (t) { row.insertCell().textContent = t; });
-    row.onclick = function () { setMeasure(false); choose(g.list.find(function (p) { return !p.hidden; }) || g.list[0]); };
+    g.button = document.createElement('button');
+    row.insertCell().appendChild(g.button);
+    g.button.onclick = function (e) {
+      e.stopPropagation();
+      if (g.list.every(function (p) { return p.hidden; })) reveal(g.list); else conceal(g.list);
+    };
+    row.onclick = function () { show(g); };
   });
+  mark();
   model.tags.forEach(function (name, i) {
     var label = document.createElement('label'), box = document.createElement('input');
     box.type = 'checkbox'; box.checked = true;
@@ -378,30 +552,53 @@ function fill() {
   });
   $('blayers').hidden = !model.tags.length;
 }
-function refresh() {
-  if (glow) { gl.deleteBuffer(glow.buf); glow = null; }
-  build(); render();
+// Đưa các tấm giống nhau vào giữa màn hình, tấm đang ẩn thì hiện lại.
+function show(g) {
+  $('search').blur(); mode(null);
+  if (g.list.some(function (p) { return p.hidden; })) reveal(g.list);
+  var mid = [0, 1, 2].map(function (k) { return g.list.reduce(function (sum, p) { return sum + p.c[k]; }, 0) / g.list.length; });
+  var reach = Math.max.apply(null, g.list.map(function (p) { return Math.hypot(p.c[0] - mid[0], p.c[1] - mid[1], p.c[2] - mid[2]) + p.r; }));
+  choose(g.list);
+  cam.at = mid; cam.dist = Math.min(Math.max(reach * 3.2, radius * 0.3), fit());
 }
-function setMeasure(value) {
-  measuring = value; first = null;
-  if (!value) measures = [];
-  $('bmeasure').setAttribute('aria-pressed', value);
+function search() {
+  var words = simple($('search').value).split(/\s+/), any = false;
+  groups.forEach(function (g) {
+    var text = simple(g.name + ' ' + g.dims), ok = words.every(function (w) { return text.indexOf(w) >= 0; });
+    g.row.hidden = !ok; any = any || ok;
+  });
+  $('none').hidden = any;
+}
+function mark() {
+  groups.forEach(function (g) {
+    var away = g.list.every(function (p) { return p.hidden; });
+    g.row.className = away ? 'off' : ''; g.button.textContent = away ? 'Hiện' : 'Ẩn';
+  });
+  var count = parts.filter(function (p) { return p.hidden; }).length;
+  $('undo').hidden = !count; $('all').textContent = 'Hiện tất cả (' + count + ')';
+}
+function refresh() { dim(); build(); mark(); render(); }
+function mode(name) {
+  measuring = name === 'measure'; hiding = name === 'hide'; first = null;
+  if (!measuring) measures = [];
+  $('bmeasure').setAttribute('aria-pressed', measuring); $('bhide').setAttribute('aria-pressed', hiding);
   guide(); render();
 }
-$('bmeasure').onclick = function () { choose(null); setMeasure(!measuring); };
+$('bmeasure').onclick = function () { choose([]); mode(measuring ? null : 'measure'); };
+$('bhide').onclick = function () { choose([]); mode(hiding ? null : 'hide'); };
+$('search').oninput = search;
+// Giữ bàn phím tới khi bấm xong, nếu không danh sách nhảy chỗ và bấm trượt.
+$('rows').onmousedown = function (e) { e.preventDefault(); };
 document.querySelectorAll('[data-sheet]').forEach(function (b) {
   b.onclick = function () { sheet($(b.dataset.sheet).hidden ? b.dataset.sheet : null); };
 });
 document.querySelectorAll('[data-view]').forEach(function (b) {
   b.onclick = function () { var v = b.dataset.view.split(',').map(Number); home(v[0], v[1]); };
 });
-$('close').onclick = function () { choose(null); };
-$('hide').onclick = function () { chosen.hidden = true; choose(null); refresh(); };
-$('all').onclick = function () {
-  parts.forEach(function (p) { p.hidden = false; }); off = {};
-  $('layers').querySelectorAll('input').forEach(function (b) { b.checked = true; });
-  refresh();
-};
+$('close').onclick = function () { choose([]); };
+$('hide').onclick = function () { var list = chosen; choose([]); conceal(list); };
+$('back').onclick = function () { reveal(gone[gone.length - 1]); };
+$('all').onclick = function () { reveal(parts); };
 
 // ---- Xoay, dời, phóng ----
 var fingers = {}, moved = 0, canvas = $('gl');
@@ -409,7 +606,13 @@ function move(dx, dy) {
   var a = axes(), s = cam.dist * 2 / (proj.f * proj.h);
   cam.at = cam.at.map(function (v, i) { return v + (-a.r[i] * dx + a.u[i] * dy) * s; });
 }
-function zoom(k) { cam.dist = Math.max(radius * 0.03, Math.min(radius * 12, cam.dist * k)); }
+// Phóng vào đúng chỗ ngón tay hoặc con trỏ đang đứng.
+function zoom(k, x, y) {
+  var old = cam.dist;
+  cam.dist = Math.max(radius * 0.03, Math.min(radius * 12, old * k));
+  k = cam.dist / old;
+  move((x - proj.w / 2) * (1 - 1 / k), (y - proj.h / 2) * (1 - 1 / k));
+}
 canvas.oncontextmenu = function (e) { e.preventDefault(); };
 canvas.onpointerdown = function (e) {
   canvas.setPointerCapture(e.pointerId);
@@ -423,7 +626,7 @@ canvas.onpointermove = function (e) {
   if (ids.length === 2) {
     var o = fingers[ids[0] == e.pointerId ? ids[1] : ids[0]];
     var before = Math.hypot(old[0] - o[0], old[1] - o[1]), after = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
-    if (before > 5 && after > 5) zoom(before / after);
+    if (before > 5 && after > 5) zoom(before / after, (e.clientX + o[0]) / 2, (e.clientY + o[1]) / 2);
     move(dx / 2, dy / 2);
   } else {
     moved += Math.abs(dx) + Math.abs(dy);
@@ -433,15 +636,27 @@ canvas.onpointermove = function (e) {
     else { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.5707, Math.min(1.5707, cam.pitch + dy * 0.008)); }
   }
   fingers[e.pointerId] = [e.clientX, e.clientY];
-  render();
+  glide();
 };
 canvas.onpointerup = function (e) {
   delete fingers[e.pointerId];
   if (moved < 8 && cam && e.button === 0) tap(e.clientX, e.clientY);
 };
 canvas.onpointercancel = function (e) { delete fingers[e.pointerId]; };
-canvas.addEventListener('wheel', function (e) { e.preventDefault(); if (cam) { zoom(Math.exp(e.deltaY * 0.0012)); render(); } }, { passive: false });
-window.onresize = render;
+canvas.addEventListener('wheel', function (e) { e.preventDefault(); if (cam) { // Chụm hai ngón trên bàn di chuột tới dưới dạng ctrl + lăn, với số rất nhỏ.
+  zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.ctrlKey ? 8 : 1))) * 0.0025), e.clientX, e.clientY); glide(); } }, { passive: false });
+window.onresize = layout;
+// Khi bàn phím hiện lên, đưa bảng tìm lên trên bàn phím.
+function keyboard() {
+  var v = window.visualViewport, typing = document.activeElement === $('search') && innerWidth < 640;
+  document.body.classList.toggle('typing', typing);
+  $('parts').style.bottom = typing ? Math.max(0, innerHeight - v.height - v.offsetTop) + 'px' : '';
+  $('parts').style.maxHeight = typing ? v.height * 0.6 + 'px' : '';
+  layout();
+}
+if (window.visualViewport) {
+  $('search').onfocus = $('search').onblur = visualViewport.onresize = visualViewport.onscroll = keyboard;
+}
 window.onhashchange = function () { location.reload(); };
 start();
 </script>
